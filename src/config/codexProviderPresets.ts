@@ -2,6 +2,11 @@
  * Codex 预设供应商配置模板
  */
 import { ProviderCategory } from "../types";
+import type {
+  CodexApiFormat,
+  CodexCatalogModel,
+  CodexChatReasoning,
+} from "../types";
 import type { PresetTheme } from "./claudeProviderPresets";
 
 export interface CodexProviderPreset {
@@ -14,6 +19,7 @@ export interface CodexProviderPreset {
   config: string; // 将写入 ~/.codex/config.toml（TOML 字符串）
   isOfficial?: boolean; // 标识是否为官方预设
   isPartner?: boolean; // 标识是否为商业合作伙伴
+  primePartner?: boolean; // 置顶合作伙伴（顶级）：徽章显示为心形
   partnerPromotionKey?: string; // 合作伙伴促销信息的 i18n key
   category?: ProviderCategory; // 新增：分类
   isCustomTemplate?: boolean; // 标识是否为自定义模板
@@ -24,6 +30,12 @@ export interface CodexProviderPreset {
   // 图标配置
   icon?: string; // 图标名称
   iconColor?: string; // 图标颜色
+  // Codex API 格式
+  apiFormat?: CodexApiFormat;
+  // Codex Chat 本地路由模式下的模型目录
+  modelCatalog?: CodexCatalogModel[];
+  // Codex Responses -> Chat Completions reasoning capability defaults
+  codexChatReasoning?: CodexChatReasoning;
 }
 
 /**
@@ -41,23 +53,18 @@ export function generateThirdPartyAuth(apiKey: string): Record<string, any> {
 export function generateThirdPartyConfig(
   providerName: string,
   baseUrl: string,
-  modelName = "gpt-5.4",
+  modelName = "gpt-5.5",
 ): string {
-  // 清理供应商名称，确保符合TOML键名规范
-  const cleanProviderName =
-    providerName
-      .toLowerCase()
-      .replace(/[^a-z0-9_]/g, "_")
-      .replace(/^_+|_+$/g, "") || "custom";
+  const tomlString = (value: string) => JSON.stringify(value);
 
-  return `model_provider = "${cleanProviderName}"
-model = "${modelName}"
+  return `model_provider = "custom"
+model = ${tomlString(modelName)}
 model_reasoning_effort = "high"
 disable_response_storage = true
 
-[model_providers.${cleanProviderName}]
-name = "${cleanProviderName}"
-base_url = "${baseUrl}"
+[model_providers.custom]
+name = ${tomlString(providerName)}
+base_url = ${tomlString(baseUrl)}
 wire_api = "responses"
 requires_openai_auth = true`;
 }
